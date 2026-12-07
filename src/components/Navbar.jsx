@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { IoCartOutline, IoSearchOutline } from "react-icons/io5";
 import { FiUser } from "react-icons/fi";
+import { useAuth } from "../context/AuthContext";
 
 const navItemClass = ({ isActive }) =>
   `cursor-pointer transition-all pb-1 border-b-[3px] ${
@@ -10,9 +11,10 @@ const navItemClass = ({ isActive }) =>
       : "border-transparent text-black hover:text-red-500"
   }`;
 
-const Navbar = ({ cartItem = [], isLoggedIn = false, hasAccount = true }) => {
+const Navbar = ({ cartItem = [] }) => {
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
+  const { isLoggedIn } = useAuth();
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -20,9 +22,6 @@ const Navbar = ({ cartItem = [], isLoggedIn = false, hasAccount = true }) => {
     if (!q) return;
     navigate(`/products?search=${encodeURIComponent(q)}`);
   };
-
-  const authTo = hasAccount ? "/login" : "/signup";
-  const authLabel = hasAccount ? "Login" : "Sign Up";
 
   return (
     <div className="bg-white py-3 shadow-2xl">
@@ -96,10 +95,10 @@ const Navbar = ({ cartItem = [], isLoggedIn = false, hasAccount = true }) => {
             </NavLink>
           ) : (
             <Link
-              to={authTo}
+              to="/login"
               className="px-4 py-2 bg-red-500 text-white font-semibold rounded-full hover:bg-red-600 transition-all"
             >
-              {authLabel}
+              Login
             </Link>
           )}
         </nav>

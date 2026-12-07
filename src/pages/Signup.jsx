@@ -1,13 +1,15 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
-import { auth } from "../firebase";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FiEye, FiEyeOff } from "react-icons/fi";
+import { useAuth } from "../context/AuthContext";
 
 const Signup = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { signup, authError } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [error, setError] = useState("");
 
   const [form, setForm] = useState({
     name: "",
@@ -22,21 +24,22 @@ const Signup = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
 
-    if (form.password.length < 6) return alert("Password must be at least 6 characters.");
-    if (form.password !== form.confirmPassword) return alert("Passwords do not match.");
+    if (form.password.length < 8) {
+      setError("Password must be at least 8 characters.");
+      return;
+    }
+    if (form.password !== form.confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
 
     try {
-      const res = await createUserWithEmailAndPassword(auth, form.email, form.password);
-
-      // Save display name
-      await updateProfile(res.user, { displayName: form.name });
-
-      alert("Sign up successful!");
-      navigate("/login");
+      await signup(form);
+      navigate(location.state?.from || "/profile", { replace: true });
     } catch (err) {
-      alert(err.message);
-      console.log(err);
+      setError(err.message);
     }
   };
 
@@ -48,6 +51,10 @@ const Signup = () => {
             <h2 className="text-2xl font-bold">Sign Up</h2>
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              {(error || authError) && (
+                <p role="alert" className="text-sm text-red-600">{error || authError}</p>
+              )}
+
               <div>
                 <label className="text-sm font-semibold">Full Name</label>
                 <input
@@ -80,6 +87,8 @@ const Signup = () => {
                     value={form.password}
                     onChange={handleChange}
                     type={showPassword ? "text" : "password"}
+                    minLength={8}
+                    maxLength={72}
                     className="w-full px-4 py-2.5 pr-11 rounded-md border border-gray-300 outline-none focus:border-red-500"
                     required
                   />
@@ -120,7 +129,11 @@ const Signup = () => {
 
               <p className="text-sm text-gray-600 text-center">
                 Already have an account?{" "}
-                <Link to="/login" className="text-red-500 font-semibold hover:underline">
+                <Link
+                  to="/login"
+                  state={location.state}
+                  className="text-red-500 font-semibold hover:underline"
+                >
                   Login
                 </Link>
               </p>

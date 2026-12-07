@@ -1,7 +1,22 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { apiRequest } from "../api";
+import { useAuth } from "../context/AuthContext";
 
 const Cart = ({ cartItems = [], setCartItems }) => {
+  const { isLoggedIn, token, user } = useAuth();
+  const [showCheckout, setShowCheckout] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [checkoutError, setCheckoutError] = useState("");
+  const [placedOrder, setPlacedOrder] = useState(null);
+  const [shippingAddress, setShippingAddress] = useState({
+    fullName: user?.name || "",
+    address: "",
+    city: "",
+    postalCode: "",
+    country: "",
+  });
+
   const subtotal = useMemo(() => {
     return cartItems.reduce((sum, item) => sum + item.price * (item.quantity || 1), 0);
   }, [cartItems]);
@@ -47,6 +62,33 @@ const Cart = ({ cartItems = [], setCartItems }) => {
   const clearCart = () => {
     if (!setCartItems) return;
     setCartItems([]);
+  };
+
+  const placeOrder = async (event) => {
+    event.preventDefault();
+    setCheckoutError("");
+    setIsSubmitting(true);
+
+    try {
+      const { order } = await apiRequest("/orders", {
+        method: "POST",
+        token,
+        body: JSON.stringify({
+          items: cartItems.map((item) => ({
+            productId: item.id,
+            quantity: item.quantity || 1,
+          })),
+          shippingAddress,
+        }),
+      });
+      setPlacedOrder(order);
+      setCartItems([]);
+      setShowCheckout(false);
+    } catch (error) {
+      setCheckoutError(error.message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -185,16 +227,86 @@ const Cart = ({ cartItems = [], setCartItems }) => {
               </div>
             </div>
 
-            <button
-              disabled={cartItems.length === 0}
-              className={`mt-6 w-full py-2.5 rounded-md font-semibold transition ${
-                cartItems.length === 0
-                  ? "bg-gray-300 text-gray-600 cursor-not-allowed"
-                  : "bg-red-500 text-white hover:bg-red-600"
-              }`}
-            >
-              Proceed to Checkout
-            </button>
+            {isLoggedIn ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setCheckoutError("");
+                  setShowCheckout((visible) => !visible);
+                }}
+                disabled={cartItems.length === 0 || !setCartItems}
+                className={`mt-6 w-full py-2.5 rounded-md font-semibold transition ${
+                  cartItems.length === 0
+                    ? "bg-gray-300 text-gray-600 cursor-not-allowed"
+                    : "bg-red-500 text-white hover:bg-red-600"
+                }`}
+              >
+                {showCheckout ? "Close Checkout" : "Proceed to Checkout"}
+              </button>
+            ) : (
+              <Link
+                to="/login"
+                state={{ from: "/cart" }}
+                className="mt-6 block w-full rounded-md bg-red-500 py-2.5 text-center font-semibold text-white transition hover:bg-red-600"
+              >
+                Login to Checkout
+              </Link>
+            )}
+
+            {showCheckout && (
+              <form onSubmit={placeOrder} className="mt-6 border-t pt-5">
+                <h4 className="font-bold">Delivery address</h4>
+                <div className="mt-3 space-y-3">
+                  {[
+                    ["fullName", "Full name"],
+                    ["address", "Street address"],
+                    ["city", "City"],
+                    ["postalCode", "Postal code"],
+                    ["country", "Country"],
+                  ].map(([field, label]) => (
+                    <label key={field} className="block text-sm font-medium">
+                      {label}
+                      <input
+                        name={field}
+                        value={shippingAddress[field]}
+                        onChange={(event) =>
+                          setShippingAddress((current) => ({
+                            ...current,
+                            [field]: event.target.value,
+                          }))
+                        }
+                        maxLength={
+                          field === "address" ? 250 : field === "postalCode" ? 20 : 100
+                        }
+                        required
+                        className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-red-500"
+                      />
+                    </label>
+                  ))}
+                </div>
+
+                {checkoutError && (
+                  <p role="alert" className="mt-3 text-sm text-red-600">
+                    {checkoutError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting || cartItems.length === 0 || !setCartItems}
+                  className="mt-4 w-full rounded-md bg-red-500 py-2.5 font-semibold text-white transition hover:bg-red-600 disabled:cursor-not-allowed disabled:bg-gray-300"
+                >
+                  {isSubmitting ? "Placing order..." : "Place order"}
+                </button>
+              </form>
+            )}
+
+            {placedOrder && (
+              <p role="status" className="mt-4 text-sm font-semibold text-green-700">
+                Order {placedOrder._id.slice(-8)} placed successfully. Total: $
+                {placedOrder.total.toFixed(2)}.
+              </p>
+            )}
 
             <Link
               to="/products"

@@ -1,5 +1,6 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { apiRequest } from "../api";
 
 const SectionTitle = ({ title, highlight }) => (
   <div className="text-center mb-10">
@@ -17,31 +18,45 @@ const categories = [
   { id: 4, name: "Accessories", items: 60, img: "/images/Accessories.jpg", slug: "accessories" },
 ];
 
-// Demo products
-const allProducts = [
-  { id: 1, name: "Men Shirt", price: 75, category: "men", img: "/images/Men_Shirt.png" },
-  { id: 2, name: "Men Jacket", price: 120, category: "men", img: "/images/Men_Jacket.jpg" },
-  { id: 3, name: "Women Top", price: 60, category: "women", img: "/images/Women_Top.jpg" },
-  { id: 4, name: "Women Dress", price: 90, category: "women", img: "/images/Women_Dress.jpg" },
-  { id: 5, name: "Running Shoes", price: 110, category: "shoes", img: "/images/RunningShoes.jpg" },
-  { id: 6, name: "Casual Shoes", price: 95, category: "shoes", img: "/images/CasualShoes.jpg" },
-  { id: 7, name: "Wrist Watch", price: 140, category: "accessories", img: "/images/WristWatch.png" },
-  { id: 8, name: "Sunglasses", price: 45, category: "accessories", img: "/images/Sunglass.jpg" },
-];
-
 const Products = ({ onAddToCart = (product) => console.log("ADD TO CART:", product) }) => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   const category = (searchParams.get("category") || "").toLowerCase();
-  const search = (searchParams.get("search") || "").toLowerCase();
+  const search = searchParams.get("search") || "";
 
-  const filteredProducts = useMemo(() => {
-    return allProducts.filter((p) => {
-      const matchCategory = category ? p.category === category : true;
-      const matchSearch = search ? p.name.toLowerCase().includes(search) : true;
-      return matchCategory && matchSearch;
-    });
-  }, [category, search]);
+  useEffect(() => {
+    const controller = new AbortController();
+    const params = new URLSearchParams();
+    if (category) params.set("category", category);
+    if (search) params.set("search", search);
+    const query = params.toString();
+
+    setLoading(true);
+    setError("");
+
+    apiRequest(`/products${query ? `?${query}` : ""}`, { signal: controller.signal })
+      .then(({ products: apiProducts }) => {
+        setProducts(apiProducts.map((product) => ({
+          ...product,
+          id: product._id,
+          img: product.imageUrl || "/images/NewArrival.png",
+        })));
+      })
+      .catch((requestError) => {
+        if (requestError.name !== "AbortError") setError(requestError.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [category, search, reloadKey]);
+
+  const filteredProducts = products;
 
   const setCategory = (slug) => {
     const next = new URLSearchParams(searchParams);
@@ -140,7 +155,20 @@ const Products = ({ onAddToCart = (product) => console.log("ADD TO CART:", produ
             </div>
           </div>
 
-          {filteredProducts.length === 0 ? (
+          {loading ? (
+            <div className="bg-white border rounded-md p-6 text-gray-700">Loading products...</div>
+          ) : error ? (
+            <div role="alert" className="bg-white border rounded-md p-6 text-red-600">
+              <p>{error}</p>
+              <button
+                type="button"
+                onClick={() => setReloadKey((key) => key + 1)}
+                className="mt-3 font-semibold underline"
+              >
+                Try again
+              </button>
+            </div>
+          ) : filteredProducts.length === 0 ? (
             <div className="bg-white border rounded-md p-6 text-gray-700">No products found.</div>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">

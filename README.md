@@ -1,16 +1,46 @@
-# React + Vite
+# SanoBazar
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+SanoBazar is a React + Vite storefront with an Express and MongoDB REST API.
 
-Currently, two official plugins are available:
+## Requirements
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- Node.js 20 or newer
+- MongoDB running locally, or a MongoDB Atlas connection string
 
-## React Compiler
+## Run the backend and seed products
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```powershell
+cd backend
+Copy-Item .env.example .env
+npm install
+npm run seed
+npm run dev
+```
 
-## Expanding the ESLint configuration
+Set `MONGODB_URI` and a private `JWT_SECRET` of at least 32 characters in `backend/.env` before seeding. The seed command inserts or updates the eight storefront demo products without resetting their stock. The API listens on port `5000` by default. `CORS_ORIGIN` accepts a comma-separated list of frontend origins; local defaults include ports `5173` and `5174`.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Run the frontend
+
+In a second terminal from the project root, run:
+
+```powershell
+npm install
+npm run dev
+```
+
+The Products page loads its products from the API. Signup, login, and the protected Profile page use backend JWT authentication. Signed-in customers can check out from the cart and view their order history in their profile. Set `VITE_API_URL` in a root `.env` file only if your API is not at `http://localhost:5000/api`. Never commit `.env` files.
+
+Firebase has been removed. Existing Firebase accounts are not migrated; users need to sign up again to create accounts in MongoDB.
+
+## API
+
+- `GET /api/health` — API and database connection status
+- `POST /api/auth/signup` — create an account (`name`, `email`, `password`)
+- `POST /api/auth/login` — authenticate (`email`, `password`)
+- `GET /api/auth/me` — current account (Bearer token required)
+- `GET /api/products` — list active products; optional `category` and `search` query parameters
+- `GET /api/products/:id` — active product details
+- `GET /api/orders` — signed-in user's order history (Bearer token required)
+- `POST /api/orders` — create an order (Bearer token required; `items` with `productId` and `quantity`, plus `shippingAddress` fields `fullName`, `address`, `city`, `postalCode`, and `country`)
+
+Product documents can be added to MongoDB with `slug`, `name`, `price`, and one of the categories `men`, `women`, `shoes`, or `accessories`. Order totals are calculated by the API using current product prices. Payment processing and inventory deduction are not implemented.

@@ -1,13 +1,15 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "../firebase";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FiEye, FiEyeOff } from "react-icons/fi";
+import { useAuth } from "../context/AuthContext";
 
 const Login = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login, authError } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({ email: "", password: "" });
+  const [error, setError] = useState("");
 
   const handleChange = (e) => {
     setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
@@ -15,14 +17,13 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
 
     try {
-      await signInWithEmailAndPassword(auth, form.email, form.password);
-      alert("Login successful!");
-      navigate("/profile");
+      await login(form);
+      navigate(location.state?.from || "/profile", { replace: true });
     } catch (err) {
-      alert(err.message);
-      console.log(err);
+      setError(err.message);
     }
   };
 
@@ -34,6 +35,10 @@ const Login = () => {
             <h2 className="text-2xl font-bold">Login</h2>
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              {(error || authError) && (
+                <p role="alert" className="text-sm text-red-600">{error || authError}</p>
+              )}
+
               <div>
                 <label className="text-sm font-semibold">Email</label>
                 <input
@@ -73,7 +78,11 @@ const Login = () => {
 
               <p className="text-sm text-gray-600 text-center">
                 Don’t have an account?{" "}
-                <Link to="/signup" className="text-red-500 font-semibold hover:underline">
+                <Link
+                  to="/signup"
+                  state={location.state}
+                  className="text-red-500 font-semibold hover:underline"
+                >
                   Sign Up
                 </Link>
               </p>
