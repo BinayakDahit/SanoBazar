@@ -14,7 +14,7 @@ const productSchema = new mongoose.Schema(
       enum: ["men", "women", "shoes", "accessories"],
     },
     imageUrl: { type: String, trim: true, default: "" },
-    stock: { type: Number, min: 0, default: 0 },
+    stock: { type: Number, min: 0, default: 0, validate: Number.isInteger },
     active: { type: Boolean, default: true },
   },
   { timestamps: true }

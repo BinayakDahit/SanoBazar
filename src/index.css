@@ -1,1 +1,30 @@
 @import "tailwindcss";
+
+.footer-wave-track {
+  animation: footer-wave-drift 16s ease-in-out infinite alternate;
+}
+
+.footer-wave-middle {
+  animation-duration: 13s;
+  animation-delay: -4s;
+}
+
+.footer-wave-front {
+  animation-duration: 10s;
+  animation-delay: -2s;
+}
+
+@keyframes footer-wave-drift {
+  from {
+    transform: translate(-16px, 0);
+  }
+  to {
+    transform: translate(16px, 3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-wave-track {
+    animation: none;
+  }
+}

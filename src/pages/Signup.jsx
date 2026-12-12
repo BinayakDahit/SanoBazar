@@ -10,6 +10,7 @@ const Signup = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [form, setForm] = useState({
     name: "",
@@ -35,11 +36,15 @@ const Signup = () => {
       return;
     }
 
+    setIsSubmitting(true);
     try {
-      await signup(form);
-      navigate(location.state?.from || "/profile", { replace: true });
+      const session = await signup(form);
+      const destination = location.state?.from?.pathname || location.state?.from;
+      navigate(destination || (session.user.role === "admin" ? "/admin" : "/profile"), { replace: true });
     } catch (err) {
       setError(err.message);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -56,44 +61,52 @@ const Signup = () => {
               )}
 
               <div>
-                <label className="text-sm font-semibold">Full Name</label>
+                <label htmlFor="signup-name" className="text-sm font-semibold">Full Name</label>
                 <input
+                  id="signup-name"
                   name="name"
                   value={form.name}
                   onChange={handleChange}
                   type="text"
+                  autoComplete="name"
+                  maxLength={100}
                   className="mt-2 w-full px-4 py-2.5 rounded-md border border-gray-300 outline-none focus:border-red-500"
                   required
                 />
               </div>
 
               <div>
-                <label className="text-sm font-semibold">Email</label>
+                <label htmlFor="signup-email" className="text-sm font-semibold">Email</label>
                 <input
+                  id="signup-email"
                   name="email"
                   value={form.email}
                   onChange={handleChange}
                   type="email"
+                  autoComplete="email"
                   className="mt-2 w-full px-4 py-2.5 rounded-md border border-gray-300 outline-none focus:border-red-500"
                   required
                 />
               </div>
 
               <div>
-                <label className="text-sm font-semibold">Password</label>
+                <label htmlFor="signup-password" className="text-sm font-semibold">Password</label>
                 <div className="relative mt-2">
                   <input
+                    id="signup-password"
                     name="password"
                     value={form.password}
                     onChange={handleChange}
                     type={showPassword ? "text" : "password"}
                     minLength={8}
                     maxLength={72}
+                    autoComplete="new-password"
                     className="w-full px-4 py-2.5 pr-11 rounded-md border border-gray-300 outline-none focus:border-red-500"
                     required
                   />
                   <button
                     type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowPassword((s) => !s)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 hover:text-red-500"
                   >
@@ -103,18 +116,21 @@ const Signup = () => {
               </div>
 
               <div>
-                <label className="text-sm font-semibold">Confirm Password</label>
+                <label htmlFor="signup-confirm-password" className="text-sm font-semibold">Confirm Password</label>
                 <div className="relative mt-2">
                   <input
+                    id="signup-confirm-password"
                     name="confirmPassword"
                     value={form.confirmPassword}
                     onChange={handleChange}
                     type={showConfirmPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     className="w-full px-4 py-2.5 pr-11 rounded-md border border-gray-300 outline-none focus:border-red-500"
                     required
                   />
                   <button
                     type="button"
+                    aria-label={showConfirmPassword ? "Hide confirmation password" : "Show confirmation password"}
                     onClick={() => setShowConfirmPassword((s) => !s)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 hover:text-red-500"
                   >
@@ -123,8 +139,8 @@ const Signup = () => {
                 </div>
               </div>
 
-              <button className="w-full bg-red-500 text-white py-2.5 rounded-md font-semibold hover:bg-red-600 transition">
-                Create Account
+              <button disabled={isSubmitting} className="w-full bg-red-500 text-white py-2.5 rounded-md font-semibold hover:bg-red-600 transition disabled:cursor-not-allowed disabled:opacity-60">
+                {isSubmitting ? "Creating account..." : "Create Account"}
               </button>
 
               <p className="text-sm text-gray-600 text-center">

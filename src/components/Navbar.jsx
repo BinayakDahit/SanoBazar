@@ -14,7 +14,7 @@ const navItemClass = ({ isActive }) =>
 const Navbar = ({ cartItem = [] }) => {
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, user } = useAuth();
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -87,12 +87,19 @@ const Navbar = ({ cartItem = [] }) => {
 
           {/* Auth: Profile OR single button (Sign Up -> Login) */}
           {isLoggedIn ? (
-            <NavLink to="/profile" className={navItemClass}>
-              <div className="flex items-center gap-2 font-semibold">
-                <FiUser className="h-6 w-6" />
-                <span className="hidden sm:inline">Profile</span>
-              </div>
-            </NavLink>
+            <>
+              {user?.role === "admin" && (
+                <NavLink to="/admin" className={navItemClass}>
+                  <span className="font-semibold">Admin</span>
+                </NavLink>
+              )}
+              <NavLink to="/profile" className={navItemClass}>
+                <div className="flex items-center gap-2 font-semibold">
+                  <FiUser className="h-6 w-6" />
+                  <span className="hidden sm:inline">Profile</span>
+                </div>
+              </NavLink>
+            </>
           ) : (
             <Link
               to="/login"

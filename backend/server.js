@@ -5,6 +5,7 @@ import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import mongoose from "mongoose";
 import authRoutes from "./routes/auth.js";
+import adminRoutes from "./routes/admin.js";
 import orderRoutes from "./routes/orders.js";
 import productRoutes from "./routes/products.js";
 
@@ -36,11 +37,34 @@ app.use(cors({
 }));
 app.use(express.json({ limit: "10kb" }));
 
+async function connectToDatabase() {
+  if (mongoose.connection.readyState === 1) {
+    return;
+  }
+
+  if (mongoose.connection.readyState === 2) {
+    await mongoose.connection.asPromise();
+    return;
+  }
+
+  await mongoose.connect(process.env.MONGODB_URI);
+}
+
+app.use(async (_req, _res, next) => {
+  try {
+    await connectToDatabase();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok", database: mongoose.connection.readyState === 1 ? "connected" : "disconnected" });
 });
 
 app.use("/api/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 30 }), authRoutes);
+app.use("/api/admin", adminRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
 
@@ -68,12 +92,16 @@ app.use((error, _req, res, _next) => { // eslint-disable-line no-unused-vars
 
 const port = Number(process.env.PORT) || 5000;
 
-try {
-  await mongoose.connect(process.env.MONGODB_URI);
-  app.listen(port, () => {
-    console.log(`SanoBazar API listening on port ${port}`);
-  });
-} catch (error) {
-  console.error("Failed to connect to MongoDB:", error);
-  process.exitCode = 1;
+if (!process.env.VERCEL) {
+  try {
+    await connectToDatabase();
+    app.listen(port, () => {
+      console.log(`SanoBazar API listening on port ${port}`);
+    });
+  } catch (error) {
+    console.error("Failed to connect to MongoDB:", error);
+    process.exitCode = 1;
+  }
 }
+
+export default app;

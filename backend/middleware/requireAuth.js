@@ -1,4 +1,6 @@
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
+import User from "../models/User.js";
 
 export default function requireAuth(req, res, next) {
   const [scheme, token] = (req.headers.authorization || "").split(" ");
@@ -14,4 +16,17 @@ export default function requireAuth(req, res, next) {
   } catch {
     return res.status(401).json({ message: "Invalid or expired token." });
   }
+}
+
+export async function requireAdmin(req, res, next) {
+  if (!mongoose.isValidObjectId(req.auth.userId)) {
+    return res.status(401).json({ message: "Invalid authentication token." });
+  }
+
+  const user = await User.findById(req.auth.userId).select("role");
+  if (!user || user.role !== "admin") {
+    return res.status(403).json({ message: "Administrator access required." });
+  }
+
+  return next();
 }

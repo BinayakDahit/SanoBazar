@@ -10,6 +10,7 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (e) => {
     setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
@@ -18,12 +19,16 @@ const Login = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setIsSubmitting(true);
 
     try {
-      await login(form);
-      navigate(location.state?.from || "/profile", { replace: true });
+      const session = await login(form);
+      const destination = location.state?.from?.pathname || location.state?.from;
+      navigate(destination || (session.user.role === "admin" ? "/admin" : "/profile"), { replace: true });
     } catch (err) {
       setError(err.message);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -40,30 +45,35 @@ const Login = () => {
               )}
 
               <div>
-                <label className="text-sm font-semibold">Email</label>
+                <label htmlFor="login-email" className="text-sm font-semibold">Email</label>
                 <input
+                  id="login-email"
                   name="email"
                   value={form.email}
                   onChange={handleChange}
                   type="email"
+                  autoComplete="email"
                   className="mt-2 w-full px-4 py-2.5 rounded-md border border-gray-300 outline-none focus:border-red-500"
                   required
                 />
               </div>
 
               <div>
-                <label className="text-sm font-semibold">Password</label>
+                <label htmlFor="login-password" className="text-sm font-semibold">Password</label>
                 <div className="relative mt-2">
                   <input
+                    id="login-password"
                     name="password"
                     value={form.password}
                     onChange={handleChange}
                     type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
                     className="w-full px-4 py-2.5 pr-11 rounded-md border border-gray-300 outline-none focus:border-red-500"
                     required
                   />
                   <button
                     type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowPassword((s) => !s)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 hover:text-red-500"
                   >
@@ -72,8 +82,8 @@ const Login = () => {
                 </div>
               </div>
 
-              <button className="w-full bg-red-500 text-white py-2.5 rounded-md font-semibold hover:bg-red-600 transition">
-                Login
+              <button disabled={isSubmitting} className="w-full bg-red-500 text-white py-2.5 rounded-md font-semibold hover:bg-red-600 transition disabled:cursor-not-allowed disabled:opacity-60">
+                {isSubmitting ? "Signing in..." : "Login"}
               </button>
 
               <p className="text-sm text-gray-600 text-center">

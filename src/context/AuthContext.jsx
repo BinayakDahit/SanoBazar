@@ -56,8 +56,9 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem("sb_profile", JSON.stringify(session.user));
     setToken(session.token);
     setUser(session.user);
-    setLoading(true);
+    setLoading(false);
     setAuthError("");
+    return session;
   };
 
   const signup = async ({ name, email, password }) => {
@@ -65,7 +66,7 @@ export const AuthProvider = ({ children }) => {
       method: "POST",
       body: JSON.stringify({ name, email, password }),
     });
-    saveSession(session);
+    return saveSession(session);
   };
 
   const login = async ({ email, password }) => {
@@ -73,7 +74,7 @@ export const AuthProvider = ({ children }) => {
       method: "POST",
       body: JSON.stringify({ email, password }),
     });
-    saveSession(session);
+    return saveSession(session);
   };
 
   const logout = () => {
