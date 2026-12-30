@@ -106,6 +106,7 @@ const Contact = () => {
                 title="Sano Bazar Location - Nepalgunj"
                 className="w-full h-64"
                 loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
                 src="https://www.openstreetmap.org/export/embed.html?bbox=81.5866%2C28.0206%2C81.6466%2C28.0806&layer=mapnik&marker=28.0506%2C81.6166"
               ></iframe>
             </div>

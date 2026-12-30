@@ -29,7 +29,6 @@ const Products = ({ onAddToCart = (product) => console.log("ADD TO CART:", produ
   const search = searchParams.get("search") || "";
 
   useEffect(() => {
-    const controller = new AbortController();
     const params = new URLSearchParams();
     if (category) params.set("category", category);
     if (search) params.set("search", search);
@@ -38,7 +37,7 @@ const Products = ({ onAddToCart = (product) => console.log("ADD TO CART:", produ
     setLoading(true);
     setError("");
 
-    apiRequest(`/products${query ? `?${query}` : ""}`, { signal: controller.signal })
+    apiRequest(`/products${query ? `?${query}` : ""}`)
       .then(({ products: apiProducts }) => {
         setProducts(apiProducts.map((product) => ({
           ...product,
@@ -50,10 +49,8 @@ const Products = ({ onAddToCart = (product) => console.log("ADD TO CART:", produ
         if (requestError.name !== "AbortError") setError(requestError.message);
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        setLoading(false);
       });
-
-    return () => controller.abort();
   }, [category, search, reloadKey]);
 
   const filteredProducts = products;

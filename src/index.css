@@ -1,30 +1,39 @@
 @import "tailwindcss";
 
-.footer-wave-track {
-  animation: footer-wave-drift 16s ease-in-out infinite alternate;
+:root {
+  font-family: Inter, "Noto Sans", "Segoe UI", sans-serif;
+  color: #252321;
+  background: #fbfaf7;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
 }
 
-.footer-wave-middle {
-  animation-duration: 13s;
-  animation-delay: -4s;
+html {
+  scroll-behavior: smooth;
 }
 
-.footer-wave-front {
-  animation-duration: 10s;
-  animation-delay: -2s;
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 92% 8%, rgba(178, 43, 43, 0.055), transparent 22rem),
+    #fbfaf7;
 }
 
-@keyframes footer-wave-drift {
-  from {
-    transform: translate(-16px, 0);
-  }
-  to {
-    transform: translate(16px, 3px);
-  }
+button,
+input,
+textarea,
+select {
+  font: inherit;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .footer-wave-track {
-    animation: none;
-  }
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: #b62b2b;
+  color: white;
 }
